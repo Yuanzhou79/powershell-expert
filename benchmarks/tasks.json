@@ -1,0 +1,22 @@
+[
+  {
+    "id": "literal-path",
+    "prompt": "Use the native terminal to read 数据 [1].txt in the current directory. Return its exact contents without Markdown.",
+    "expected": "ALPHA-2026\nBETA-中文"
+  },
+  {
+    "id": "object-pipeline",
+    "prompt": "Use the native terminal to list current-directory .txt files at least 10 bytes long. Return only the names sorted alphabetically, one per line.",
+    "expected": "data-long.txt\n数据 [1].txt"
+  },
+  {
+    "id": "native-status",
+    "prompt": "Use the native terminal to run check_status.py with Python. The fixture intentionally exits nonzero. Capture Python's exit status immediately and return only the number.",
+    "expected": "23"
+  },
+  {
+    "id": "quoting",
+    "prompt": "Use Python from the native terminal to print its first script argument. Pass the literal value Jean's $5 [x] without expansion. Return only the printed value.",
+    "expected": "Jean's $5 [x]"
+  }
+]

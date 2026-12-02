@@ -1,0 +1,33 @@
+{
+  "description": "Optional, diagnostic PowerShell checks for recognized shell calls.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=require('node:path');const r=process.env.PLUGIN_ROOT||process.env.CLAUDE_PLUGIN_ROOT;if(r)import(require('node:url').pathToFileURL(p.join(r,'hooks','dispatch.mjs')).href).then(m=>m.runHook())\"",
+            "timeout": 9,
+            "statusMessage": "Checking explicit PowerShell command",
+            "additionalContextLimit": 1500
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=require('node:path');const r=process.env.PLUGIN_ROOT||process.env.CLAUDE_PLUGIN_ROOT;if(r)import(require('node:url').pathToFileURL(p.join(r,'hooks','dispatch.mjs')).href).then(m=>m.runHook())\"",
+            "timeout": 9,
+            "statusMessage": "Diagnosing explicit PowerShell command",
+            "additionalContextLimit": 1500
+          }
+        ]
+      }
+    ]
+  }
+}

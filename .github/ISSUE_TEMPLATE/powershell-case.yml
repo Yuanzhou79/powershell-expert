@@ -1,0 +1,47 @@
+name: PowerShell case
+description: Report a reproducible Windows PowerShell failure, missed finding, or false positive.
+title: "[PowerShell case]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reports in English or Chinese are welcome. Preserve meaningful quotes, spaces, brackets, and non-ASCII characters when redacting commands and output.
+        Remove credentials, usernames, private paths, and proprietary data. Report vulnerabilities through the repository's Security tab.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What happened?
+      options:
+        - A command failed or produced an incorrect result
+        - PSPilot missed a useful diagnostic
+        - PSPilot warned on a valid or intended command
+        - Installation or discovery failed
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: List the actual terminal, its version and edition, and the PSPilot and Codex versions if relevant.
+      placeholder: Windows 11, Windows PowerShell 5.1 Desktop, PSPilot 2.0.0 Skill-only, Codex CLI
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Include the sanitized command or installation steps and any small input needed to reproduce it.
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Expected and observed results
+      description: Include the exact error ID, relevant exit code or rule ID, and actual outcome if available.
+    validations:
+      required: true
+  - type: textarea
+    id: comparison
+    attributes:
+      label: Comparison or workaround
+      description: Include a nearby command that should work, or an environment where the behavior differed.

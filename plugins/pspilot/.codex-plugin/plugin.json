@@ -1,0 +1,13 @@
+{
+  "name": "pspilot",
+  "version": "2.0.0",
+  "description": "PowerShell workflow guidance for Codex on Windows, with optional AST validation and failure diagnostics.",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "PSPilot",
+    "shortDescription": "PowerShell shell checks and diagnostics",
+    "category": "Developer Tools"
+  }
+}

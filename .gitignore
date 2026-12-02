@@ -1,0 +1,16 @@
+node_modules/
+plugins/pspilot/mcp-server/server.bundle.mjs
+plugins/pspilot/THIRD-PARTY-NOTICES.txt
+plugins/pspilot/LICENSE
+dist/
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+!.env.example
+*.log
+Thumbs.db
+/.codex/auth.json
+/.codex/log/
+/.codex/sessions/

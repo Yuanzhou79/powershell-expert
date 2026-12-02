@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -45,7 +45,8 @@ test('official MCP client connects and exercises all five tools', { timeout: 450
     assert.equal(environment.observer, 'powershell');
     assert.equal(environment.requested_shell, 'git-bash');
     assert.equal(environment.rule_set, null);
-    assert.equal(environment.cwd, fixture);
+    // Windows can expose the same directory through an 8.3 short path.
+    assert.equal(await realpath(environment.cwd), await realpath(fixture));
     assert.equal(environment.commands.length, 2);
     assert.equal(environment.system_paths, null);
     assert.ok(!JSON.stringify(environment).includes(sentinel));

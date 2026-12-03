@@ -26,7 +26,7 @@ function errorResult(message) {
 }
 
 serveStdio(() => {
-  const server = new McpServer({ name: 'pspilot', version: '2.0.0' }, { maxToolInputElements: 80 });
+  const server = new McpServer({ name: 'pspilot', version: '2.1.0' }, { maxToolInputElements: 80 });
   const workers = [createWorker(), createWorker()];
   process.stdin.once('end', () => workers.forEach((worker) => worker.close()));
 

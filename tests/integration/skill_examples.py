@@ -9,10 +9,11 @@ import sys
 import tempfile
 
 
-def run(shell, arguments, workdir, **context):
+def run(shell, arguments, workdir, *, env=None, **context):
     return subprocess.run(
         [shell, "-NoProfile", "-NonInteractive", *arguments],
-        cwd=workdir, env={**os.environ, **context}, capture_output=True, timeout=25,
+        cwd=workdir, env={**(os.environ if env is None else env), **context},
+        stdin=subprocess.DEVNULL, capture_output=True, timeout=25,
     )
 
 
@@ -110,6 +111,7 @@ def verify_engine(shell, workdir, legacy):
     assert child.returncode == 23, child
     assert child.stdout.decode("utf-8").splitlines() == ["标准输出"], child.stdout
     assert child.stderr.decode("utf-8").splitlines() == ["错误输出"], child.stderr
+    assert lines(command(shell, "[Console]::In.ReadToEnd().Length", workdir)) == ["0"]
 
     if legacy:
         wildcard_redirect = command(shell, """
@@ -144,7 +146,37 @@ def verify_engine(shell, workdir, legacy):
         $module.Path -eq (Join-Path $env:PSPILOT_MODULES 'PSPilotFixture/PSPilotFixture.psm1')
     """, workdir, PSPILOT_MODULES=str(module_root)))
     assert observed == ["CouldNotAutoloadMatchingModule", "True"], observed
-    print(f"{shell}: arguments, exit status, file and stream encodings, empty counts, and module autoload verified")
+    print(f"{shell}: arguments, exit status, file and stream encodings, stdin EOF, empty counts, and module autoload verified")
+
+
+def verify_launcher(shell, workdir):
+    incompatible = workdir / "incompatible modules"
+    module_dir = incompatible / "Microsoft.PowerShell.Security"
+    module_dir.mkdir(parents=True)
+    (module_dir / "Microsoft.PowerShell.Security.psm1").write_text(
+        "function Get-ExecutionPolicy { 'Fixture' }\n"
+        "Export-ModuleMember -Function Get-ExecutionPolicy\n"
+        "throw 'Incompatible module fixture'\n",
+        encoding="ascii",
+    )
+    inherited = {**os.environ, "PSMODULEPATH": str(incompatible)}
+    isolated = {key: value for key, value in inherited.items() if key.upper() != "PSMODULEPATH"}
+    probe = """
+        try {
+            $null = Get-ExecutionPolicy -ErrorAction Stop
+            $command = Get-Command Get-ExecutionPolicy -ErrorAction Stop
+            $builtIn = Join-Path $PSHOME 'Modules\\Microsoft.PowerShell.Security\\Microsoft.PowerShell.Security.psd1'
+            $candidates = @(Get-Module -ListAvailable Microsoft.PowerShell.Security)
+            $command.CommandType -eq 'Cmdlet' -and $candidates.Path -contains $builtIn
+        } catch {
+            $_.FullyQualifiedErrorId
+        }
+    """
+    broken = lines(command(shell, probe, workdir, env=inherited))
+    assert broken == ["CouldNotAutoloadMatchingModule"], broken
+    repaired = lines(command(shell, probe, workdir, env=isolated))
+    assert repaired == ["True"], repaired
+    print("Windows PowerShell 5.1: child-only module path reset restored the stock Security module")
 
 
 def verify_search(workdir, engines):
@@ -180,6 +212,7 @@ def main():
     print(f"Isolated fixture: {fixture}", flush=True)
     for shell, legacy in engines:
         verify_engine(shell, fixture / ("desktop" if legacy else "core"), legacy)
+    verify_launcher(engines[0][0], fixture)
     search = fixture / "search"
     search.mkdir()
     verify_search(search, engines)

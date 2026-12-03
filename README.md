@@ -1,21 +1,21 @@
 # PSPilot
 
-PSPilot is an independent, open-source PowerShell Skill and local plugin for Codex on Windows. It helps an agent choose the right shell syntax, catch quoting and encoding problems, and verify results such as native arguments and exit codes. The full plugin adds a native AST validator, five read-only Model Context Protocol (MCP) tools, and optional Codex Hooks. Commands run through the native Codex terminal under its existing workdir, sandbox and approval rules. [MIT License](LICENSE)
+PSPilot is an open-source PowerShell Skill for AI coding agents and a local Codex plugin. The Skill helps agents choose shell syntax, diagnose quoting and encoding problems, and verify native arguments and exit codes. The full Codex plugin adds a native AST validator, five read-only Model Context Protocol (MCP) tools, and optional Hooks. Commands use the host's shell runner and its workdir, sandbox, and approval rules. [MIT License](LICENSE)
 
 [中文说明](README.zh-CN.md)
 
-## Start with the 2.0 Skill
+## Start with the portable Skill
 
-Download `PSPilot-Skill-2.0.0.zip` from the GitHub Release's **Assets**. Extract it and copy its `powershell-expert` folder into your repository's `.agents/skills/` directory. Open a new Codex chat or CLI session in that repository and select `$powershell-expert`. Try asking Codex to read a known UTF-8 file named `数据 [1].txt` by its literal path. This setup uses the native terminal and requires no Node.js, MCP server, or Hooks. If the Release assets are unavailable, copy the Skill directly from the source tree. [All installation paths](#choose-an-installation-path)
+Use the same `powershell-expert/` folder with Claude Code, DeepSeek Harness, Codex, GitHub Copilot, Antigravity, or another Agent Skills host. If your agent has no Skill loader, point it to the local `SKILL.md`. Running the examples requires access to PowerShell through that agent's execution environment. [Installation paths](#5-use-only-the-skill) · [Agent Skills specification](https://agentskills.io/specification)
 
-The 2.0 Skill focuses on incorrect results that a zero exit code can hide. Its task-specific references cover lost quotes in native arguments, exit codes changed by wrappers, file and stream encoding, module loading, search scope, and empty results. Routine commands use the terminal directly. [Skill source](plugins/pspilot/skills/powershell-expert/SKILL.md)
+Start with failures that can look like success. A Python process can return `0` after receiving damaged JSON from PowerShell 5.1. A script can exit `23` while the launcher reports `0`. A text read can succeed with corrupted characters. The Skill teaches verification at the receiver, caller, or file boundary, then points to one relevant reference. Routine commands run directly. [Skill source](plugins/pspilot/skills/powershell-expert/SKILL.md) · [Reproduce and grade the three cases](docs/evaluation.md#portable-skill-evaluation)
 
 ## Feature checklist
 
 | Feature | What PSPilot does |
 | --- | --- |
 | Shell and environment discovery | The PowerShell probe reports the executing process, PowerShell version and edition, OS, current directory, encodings, and the availability of selected commands. Bundled probes inspect Git Bash, WSL Bash and CMD from the target terminal. |
-| PowerShell Skill | Gives Codex guidance on literal Windows paths, explicit cmdlets, native executable arguments, object pipelines, here-strings, multiline scripts, and exit status handling. |
+| PowerShell Skill | Guides agents on literal paths, native arguments, exit status, encoding, module recovery, and shell runner behavior. |
 | Native AST validation | Uses PowerShell's parser to report invalid syntax and locations. Rule findings cover patterns such as split paths, duplicate or misspelled parameters and shell-specific quoting. |
 | Bash-to-PowerShell guidance | Flags patterns such as `export NAME=value`, Bash heredocs, stdin redirection and line continuations in PowerShell input. It checks availability for Unix-style commands such as `grep` when discovery is enabled. |
 | Version compatibility | Flags selected PowerShell 7 features when targeting Windows PowerShell 5.1, including pipeline chains, null coalescing and `ForEach-Object -Parallel`. The standalone module can use the 5.1 parser directly. |
@@ -31,11 +31,13 @@ The 2.0 Skill focuses on incorrect results that a zero exit code can hide. Its t
 | Choose the right shell syntax | Start with the terminal's declared shell or probe that terminal. PowerShell, Git Bash, WSL Bash and CMD can coexist on Windows. Each has different quoting, path and environment-variable rules. |
 | Draft a command that survives quoting | For paths such as `C:\Work Files\[draft].txt`, use `-LiteralPath` on supported cmdlets. Use a parameterized `.ps1` for substantial multiline commands or deeply nested quoting. |
 | Decide whether a command name is safe to use | Resolve a name such as `curl` before applying native program flags. Check the candidates again in the target terminal when the session's profile or PATH matters. |
-| Review complex or consequential commands | Use `validate_powershell` once for tricky quoting, cross-version scripts or a command with significant side effects. Use the reported line and rule ID to revise the candidate, then verify actual targets and permissions before native execution. |
-| Recover after a failure | For a native executable, capture `$LASTEXITCODE` immediately. For PowerShell errors, use the exact error ID when available. Ask `diagnose_error` for a likely cause and next check. Retry only after addressing the cause and checking for partial side effects. |
-| Keep routine work fast | Send straightforward commands such as `git status` straight to the native terminal. Use PSPilot where there is a concrete uncertainty to resolve. |
+| Review complex or consequential commands | Check syntax with the target PowerShell parser when the version matters, and verify the actual target before a mutation. The optional Codex plugin can flag known patterns before execution. |
+| Recover after a failure | Capture `$LASTEXITCODE` for native programs or the exact PowerShell error ID. Use the relevant reference to resolve the cause and check partial side effects before retrying. |
+| Keep routine work local to the command | Send straightforward commands such as `git status` straight to the host's runner. Load a reference only when it can change the decision. |
 
-The [validation benchmarks](docs/evaluation.md) measured 8.33 ms median for in-process validation and 50.28 ms median for warm MCP validation on the tested Windows host. Agent-level changes in first-command success, retry counts, terminal calls and token usage await a live Codex A/B run. The report includes the [reproducible A/B runner](benchmarks/compare.py).
+The optional validator's component measurements are recorded in the evaluation guide. To measure the standalone Skill, run identical tasks with and without its instructions and grade the bytes and process status independently. [Evaluation and limitations](docs/evaluation.md)
+
+In an initial paired run, both arms passed all three cases. The guided arm made five terminal calls and the baseline made six. This sample is too small to estimate savings. [Results and reproduction](docs/evaluation.md#initial-paired-run)
 
 ## Choose an installation path
 
@@ -58,7 +60,7 @@ pwsh -NoProfile -Command '$PSVersionTable.PSVersion'
 
 ### 1. Install the release ZIP
 
-1. Download `PSPilot-2.0.0.zip` from the GitHub Release's **Assets**. Verify it with the adjacent `.sha256` file, extract it into a versioned folder, and open PowerShell in the extracted `PSPilot` directory. Keep that folder while the marketplace is registered. The named release asset includes the bundled server. The GitHub source archive follows the source build path.
+1. Download `PSPilot-2.1.0.zip` from the GitHub Release's **Assets** when available. Verify it with the adjacent `.sha256` file, extract it into a versioned folder, and open PowerShell in the extracted `PSPilot` directory. Keep that folder while the marketplace is registered. The named asset includes the bundled server. Use the source build path if you downloaded the GitHub source archive or the asset is unavailable.
 2. Preview the installation, then apply it and review the confirmation.
 
    ```powershell
@@ -129,7 +131,32 @@ args = ["C:/Tools/PSPilot/plugins/pspilot/mcp-server/server.bundle.mjs"]
 
 ### 5. Use only the Skill
 
-Copy the full [powershell-expert Skill folder](plugins/pspilot/skills/powershell-expert) from the source, `PSPilot-Skill-2.0.0.zip`, or the full release into the target repository as `.agents/skills/powershell-expert/`. Keep its `references/` and `scripts/` beside `SKILL.md`. Open a new session in that repository and choose `$powershell-expert` from the skill picker. [Official Skill discovery guide](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)
+Copy the complete `powershell-expert/` folder from source or from the standalone `PSPilot-Skill-<version>.zip`. Keep `references/` and `scripts/` beside `SKILL.md`. Use the source folder if the published asset predates the portable version. [Source folder](plugins/pspilot/skills/powershell-expert)
+
+| Host | Install `powershell-expert/` under this project directory | Find or invoke |
+| --- | --- | --- |
+| Claude Code | `.claude/skills/` | `/powershell-expert`. [Host guide](plugins/pspilot/skills/powershell-expert/references/hosts/claude-code.md) |
+| DeepSeek Harness | `.agents/skills/` or `.dsh/skills/` | Find `powershell-expert` in the Skill catalog. [Host guide](plugins/pspilot/skills/powershell-expert/references/hosts/dsh.md) |
+| Codex | `.agents/skills/` | Select `$powershell-expert`. [Host guide](plugins/pspilot/skills/powershell-expert/references/hosts/codex.md) |
+| GitHub Copilot | `.github/skills/` | Find it in Agent Customizations in VS Code. [Host guide](plugins/pspilot/skills/powershell-expert/references/hosts/copilot.md) |
+| Antigravity | `.agents/skills/` | Open Customizations in the IDE or use `/powershell-expert` in the interactive CLI. [Host guide](plugins/pspilot/skills/powershell-expert/references/hosts/antigravity.md) |
+
+One project copy in `.agents/skills/` serves DeepSeek Harness, Codex, and Antigravity. For a host with a different discovery root or without automatic Skill discovery, see the [host guide index](plugins/pspilot/skills/powershell-expert/references/hosts/index.md).
+
+#### Approximate context cost
+
+Counts use `o200k_base` on the source text, excluding host-added metadata. Actual prompt costs vary by model and host. The description is for discovery. The body is loaded when the Skill is selected, and each reference costs its own tokens when read.
+
+| Content | Tokens |
+| --- | ---: |
+| Catalog description | 32 |
+| `SKILL.md` body | 396 |
+| Commands / Processes / Encoding | 500 / 802 / 888 |
+| Recovery / Launcher | 297 / 682 |
+| Host index / Claude Code / DeepSeek Harness | 149 / 158 / 297 |
+| Codex / GitHub Copilot / Antigravity | 378 / 191 / 191 |
+
+See [evaluation](docs/evaluation.md) for the metrics the live runner can observe.
 
 ### 6. Use the PowerShell module directly
 

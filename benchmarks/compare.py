@@ -71,6 +71,8 @@ def summarize(rows):
         "mean_failure_followup_proxy": average(rows, "failure_followup_proxy"),
         "mean_identical_command_retries": average(rows, "identical_command_retries"),
         "mean_terminal_calls": average(rows, "terminal_calls"),
+        # Command events do not reliably identify every reference loaded by the host.
+        "mean_reference_reads": "unobservable",
         "mean_seconds": average(rows, "seconds"),
         "pspilot_validation_calls": sum(row["pspilot_validation_calls"] for row in rows),
         "mean_reported_validation_duration_ms": round(mean(durations), 4) if durations else None,

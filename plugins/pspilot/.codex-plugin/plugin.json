@@ -1,7 +1,7 @@
 {
   "name": "pspilot",
-  "version": "2.0.0",
-  "description": "PowerShell workflow guidance for Codex on Windows, with optional AST validation and failure diagnostics.",
+  "version": "2.1.0",
+  "description": "Portable PowerShell guidance for agents with optional AST validation and failure diagnostics in Codex.",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "hooks": "./hooks/hooks.json",

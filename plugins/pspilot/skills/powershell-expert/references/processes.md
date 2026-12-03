@@ -1,8 +1,16 @@
 # Native arguments and exit status
 
+## Choose by session lifetime
+
+| Capability | What to rely on |
+| --- | --- |
+| One-shot process | Each call starts fresh. Run the native command and capture its status in the same call. Check whether stdin is supported before using it. |
+| Persistent session | Variables and location may survive within the same session. Prompts, wrappers, and later commands can change status. Capture it inside the block that produces it. |
+| Script run | A separate `.ps1` child has its own working directory, startup settings, and process result. Verify the runner reports that child's exit code. |
+
 ## Preserve arguments across processes
 
-PowerShell parses its command line first. Native argument forwarding and the receiving executable determine what arrives. Splatting an argument array makes the intended boundaries readable. Windows PowerShell 5.1 and legacy argument passing can still strip embedded quotation marks. PowerShell 7.3 and newer expose `$PSNativeCommandArgumentPassing`. In `Windows` mode, some Windows executables and script types still use legacy handling.
+PowerShell parses its command line first. Splat an argument array with `& $program @arguments` to express one array entry per intended argument. The receiver and forwarding mode determine what arrives. Windows PowerShell 5.1 and legacy forwarding can strip embedded quotes. PowerShell 7.3 made `$PSNativeCommandArgumentPassing` generally available. Its `Windows` mode still uses legacy forwarding for certain executables and file types, including `cmd.exe` and `.cmd` files.
 
 - Keep a path with spaces in one argument. For a switch taking inline JSON or another value with embedded quotes, inspect what the receiver gets with a safe local test. A matching parent-shell echo and a zero exit code are insufficient evidence.
 - Use an input file or stdin when the receiver supports it and the encoding is agreed. Pass the literal filename as one argument. For example, if a child script takes an `InputPath` parameter, use `& $pwshExe -NoProfile -File $scriptPath -InputPath $inputPath` and let the child read the file with the intended encoding. Preserve profile behavior when the task relies on it.

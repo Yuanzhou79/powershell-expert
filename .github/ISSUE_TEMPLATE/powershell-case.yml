@@ -23,7 +23,7 @@ body:
     attributes:
       label: Environment
       description: List the actual terminal, its version and edition, and the PSPilot and Codex versions if relevant.
-      placeholder: Windows 11, Windows PowerShell 5.1 Desktop, PSPilot 2.0.0 Skill-only, Codex CLI
+      placeholder: Windows 11, Windows PowerShell 5.1 Desktop, PSPilot 2.1.0 Skill-only, Claude Code
     validations:
       required: true
   - type: textarea

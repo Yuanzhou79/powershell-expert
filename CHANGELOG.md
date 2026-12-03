@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+
+- Make the standalone Skill portable across Agent Skills hosts. Keep installation and host-specific tool names in optional guides, with manual file-based loading for other agents.
+- Route focused PowerShell failures to a single reference. Add runner guidance for module path inheritance, noninteractive stdin, output decoding, and exit status.
+- Add host-neutral correctness tasks with independent checks for the received argument, child exit status, and UTF-8 output bytes.
+
 ## 2.0.0
 
 - Make the PowerShell Skill the primary entry point. Use the native terminal for routine commands and load targeted guidance for uncertain or cross-process tasks.

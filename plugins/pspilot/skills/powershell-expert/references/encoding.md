@@ -20,6 +20,17 @@ $utf8 = [Text.UTF8Encoding]::new($false)
 
 Use an absolute filesystem path with the .NET methods, and use `WriteAllText` when replacing or creating that exact file is intended. If the file already exists and must retain its encoding, determine the current format first.
 
-For redirected output, probe only when the encoding affects a decision or when decoding failed. Run the probe with the same executable, redirection, and host conditions as the writer. A zh-CN child process reported CP936 in one hidden launch configuration. Other launch settings can yield UTF-8. If the child controls its own output, an explicit encoding agreement can remove the probe. Validate decoded text against a known non-ASCII value.
+For redirected output, probe when the encoding affects a decision or decoding fails. Use the same writer, executable, redirection, and startup environment as the real run. A zh-CN child reported CP936 in one hidden launch configuration. Validate with known non-ASCII text and cache the encoding label per launch configuration when you own the runner. If a process changes `[Console]::OutputEncoding` mid-run, the cached label may no longer describe later bytes. See [Launcher](launcher.md) for cache invalidation and overrides.
+
+## Version differences
+
+| Capability | Windows PowerShell 5.1 | PowerShell 7.0–7.2 | PowerShell 7.3+ |
+| --- | --- | --- | --- |
+| `&&`, `\|\|`, `??`, ternary | Unavailable | Available | Available |
+| Native argument mode | Legacy | Legacy by default, experimental option in 7.2 | `$PSNativeCommandArgumentPassing` |
+| Raw file read with `Get-Content` | `-Encoding Byte -Raw` | `-AsByteStream -Raw` | `-AsByteStream -Raw` |
+| PowerShell text via `>` or `Out-File` by default | UTF-16LE with BOM | UTF-8 without BOM | UTF-8 without BOM |
+| `Set-Content -Encoding UTF8` | With BOM | Without BOM | Without BOM |
+| Direct native stdout via `>` | Text conversion | Text conversion | Byte-preserving from 7.4 |
 
 See [PowerShell character encoding](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_character_encoding).

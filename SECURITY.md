@@ -1,6 +1,6 @@
 # Security policy
 
-Maintainers triage reports against the latest released PSPilot version. Include the affected PSPilot and Codex versions, shell and edition, and whether you used the standalone Skill or the full plugin.
+Maintainers triage reports against the latest released PSPilot version. Include the affected PSPilot and agent host versions, shell and edition, and whether you used the standalone Skill or the full Codex plugin.
 
 ## Report a vulnerability privately
 
@@ -8,4 +8,4 @@ Open **Security and quality → Report a vulnerability** on the GitHub repositor
 
 ## Execution boundary
 
-The standalone Skill supplies instructions and examples. The MCP server exposes read-only analysis tools. The optional Codex Hooks require trust and return advisory findings. Command execution and approvals belong to the Codex native terminal. The repository issue form accepts ordinary compatibility problems and incorrect diagnostics. [Architecture](docs/architecture.md)
+The standalone Skill supplies instructions and examples. Its command execution and approvals belong to the current host. The optional Codex plugin supplies read-only analysis tools and trust-gated advisory Hooks. The repository issue form accepts ordinary compatibility problems and incorrect diagnostics. [Architecture](docs/architecture.md)

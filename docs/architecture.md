@@ -4,11 +4,12 @@
 
 Host inspection on 2026-11-30 verified Windows 11 Home Chinese x64 (build 26200), a PowerShell Core 7.6.9 terminal, Windows PowerShell Desktop 5.1.26100.9818, Git 2.55.0.windows.3, Python 3.11.9, Node 24.14.0, Codex CLI 0.167.0 and desktop-bundled CLI 0.171.0-alpha.13.2. Git Bash is installed separately from Windows' bash.exe launcher. WSL lists distributions. curl.exe, Java and Docker are discoverable. Console input and output showed GB2312 and UTF-8 respectively, and PowerShell's native-output preference was UTF-8.
 
-Use a local Codex marketplace, a bundled skill, and a local stdio MCP server. Compatibility manifests are supported by OpenAI and can be smoke-tested against both installed binaries. The CLI and desktop GUI are separate verification surfaces.
+The standalone package uses the Agent Skills format and routes by execution capabilities such as a one-shot process or a persistent session. Host-specific discovery paths and tool names live in separate guides. The portable Skill uses the host's own command runner. The optional Codex integration adds a local marketplace and a stdio MCP server. CLI discovery and the desktop GUI are separate verification surfaces.
 
 The official shell hook matcher is Bash on every platform. The documented command payload does not identify the target shell. A hook's own PowerShell process provides no evidence about the invocation it observes. The diagnostic hooks therefore require an explicit, conservatively recognized PowerShell wrapper. Trust stays with Codex.
 
 - [OpenAI plugin packaging](https://developers.openai.com/plugins/build/plugins)
+- [Agent Skills format](https://agentskills.io/specification)
 - [Codex skills](https://learn.chatgpt.com/docs/build-skills)
 - [Codex MCP](https://learn.chatgpt.com/docs/extend/mcp)
 - [Codex Hooks](https://learn.chatgpt.com/docs/hooks)
@@ -30,4 +31,4 @@ The MCP process starts a fixed script as a bounded worker. Requests are UTF-8 JS
 
 ## 4. Packaging
 
-The release zip is a local marketplace with a pre-bundled stdio server. npm installs only during development/build. The lifecycle scripts use the official Codex CLI, preview by default, and require explicit application for configuration changes. Global instructions and PowerShell profiles are outside their scope.
+The standalone ZIP ships the Skill, references, probes, and license. The full ZIP additionally ships the Codex local marketplace and a pre-bundled stdio server. npm installs only during development or build. The plugin lifecycle scripts use the official Codex CLI, preview by default, and require explicit application for configuration changes. Global instructions and PowerShell profiles are outside their scope.

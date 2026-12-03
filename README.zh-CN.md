@@ -1,21 +1,21 @@
 # PSPilot
 
-PSPilot 是面向 Windows 上 Codex 的独立开源 PowerShell Skill 和本地插件。它帮助 Agent 选择适合当前 Shell 的写法，发现引号和编码问题，并核对外部参数与退出码等执行结果。完整插件还提供原生 AST 校验器、五个只读 MCP 工具以及可选的 Codex Hooks。命令由 Codex 原生终端执行，沿用该终端的工作目录、沙箱和审批规则。[MIT 许可证](LICENSE)
+PSPilot 是面向 AI 编程助手的开源 PowerShell Skill，也提供 Codex 本地插件。Skill 帮助助手选择适合当前 Shell 的写法，诊断引号和编码问题，并核对外部程序收到的参数与退出码。完整 Codex 插件提供原生 AST 校验器、五个只读 MCP 工具和可选 Hooks。执行命令时沿用当前宿主的工作目录、沙箱和审批规则。[MIT 许可证](LICENSE)
 
 [English README](README.md)
 
-## 从 2.0 Skill 开始
+## 从跨宿主 Skill 开始
 
-从 GitHub Release 的 **Assets** 下载 `PSPilot-Skill-2.0.0.zip`，解压后将 `powershell-expert` 目录复制到目标仓库的 `.agents/skills/`。在该仓库新开一个 Codex 会话，再选择 `$powershell-expert`。可以试着让 Codex 按字面路径读取已知为 UTF-8 的 `数据 [1].txt`。这种安装方式直接使用原生终端，无需 Node.js、MCP Server 或 Hooks。如果 Release 附件暂不可用，可以直接从源码复制 Skill。[全部安装方式](#选择安装方式)
+同一份 `powershell-expert/` 目录可用于 Claude Code、DeepSeek Harness、Codex、GitHub Copilot、Antigravity，以及其他支持 Agent Skills 格式的宿主。没有 Skill 加载器时，可以让 Agent 直接读取本地 `SKILL.md`。实跑示例需要当前执行环境具备 PowerShell。[安装路径](#5-仅使用-skill) · [Agent Skills 规范](https://agentskills.io/specification)
 
-2.0 Skill 聚焦命令返回 `0` 时仍可能出现的错误结果。专项参考覆盖外部参数丢失引号、包装器改变退出码、文件与输出流编码、模块加载、搜索范围和空结果。日常命令直接执行，遇到具体疑点再加载对应参考。[Skill 源码](plugins/pspilot/skills/powershell-expert/SKILL.md)
+优先处理看起来成功的错误。PowerShell 5.1 传给 Python 的 JSON 可能已丢失引号，但 Python 仍返回 `0`。脚本可以退出 `23`，外层启动器却报告 `0`。文本也可能在读取成功后已经乱码。Skill 引导 Agent 在参数接收端、退出码调用方或文件字节这一层核实，再按需读取一份参考。日常命令直接执行。[Skill 源码](plugins/pspilot/skills/powershell-expert/SKILL.md) · [复现并自动判定三个案例](docs/evaluation.md#portable-skill-evaluation)
 
 ## 功能清单
 
 | 功能 | PSPilot 能做什么 |
 | --- | --- |
 | Shell 与环境探测 | PowerShell 探针报告当前进程、PowerShell 版本和 Edition、操作系统、工作目录、编码和指定命令的可用性。也可在 Git Bash、WSL Bash 和 CMD 的目标终端运行随附探针。 |
-| PowerShell Skill | 指导 Codex 处理 Windows 字面路径、显式 Cmdlet、外部程序参数、对象管道、Here-String、多行脚本和退出状态。 |
+| PowerShell Skill | 指导助手处理字面路径、外部程序参数、退出码、编码、模块加载失败和执行工具的会话差异。 |
 | 原生 AST 校验 | 调用 PowerShell 原生解析器报告语法错误及位置。附加规则检查路径被拆成多个参数、参数重复或拼写错误，以及部分 Shell 引号误用。 |
 | Bash 语法误用提示 | 在 PowerShell 输入里识别 `export NAME=value`、Bash heredoc、标准输入重定向和续行等写法。启用命令发现时，也会检查 `grep` 等外部命令是否可用。 |
 | PowerShell 版本兼容 | 针对 Windows PowerShell 5.1 提示部分 7.x 特性，包括 `&&` 和 `\|\|` 链式运算符、空合并运算符和 `ForEach-Object -Parallel`。独立模块可由 5.1 自身的解析器处理输入。 |
@@ -31,11 +31,13 @@ PSPilot 是面向 Windows 上 Codex 的独立开源 PowerShell Skill 和本地�
 | 选择正确的 Shell 语法 | 优先根据终端声明或探针结果判断。Windows 上的 PowerShell、Git Bash、WSL Bash 和 CMD 可以共存，各自有不同的路径、引号和环境变量规则。 |
 | 生成复杂命令 | 遇到 `C:\Work Files\[draft].txt` 之类包含空格和方括号的路径，在支持的 Cmdlet 中使用 `-LiteralPath`。复杂多行命令或多层引号可以改用带参数的 `.ps1`。 |
 | 分辨别名和外部程序 | 使用外部程序参数前，先确认 `curl` 等命令名会解析到什么。如果结果取决于目标会话的 PATH 或 Profile，在该终端中再次核实。 |
-| 审查复杂或高风险操作 | 对复杂引号、跨版本脚本或有明显副作用的命令调用一次 `validate_powershell`。按行号和规则 ID 修改候选命令，再核实实际目标及权限。 |
-| 定位错误并决定是否重试 | 外部程序结束后立即记录 `$LASTEXITCODE`，PowerShell 错误优先使用确切的错误 ID。用 `diagnose_error` 获取可能原因和下一步。解决原因并检查是否已有部分副作用后，再判断是否适合重试。 |
-| 减少例行操作的额外步骤 | `git status` 这类简单命令直接交给 Codex 原生终端。遇到具体的不确定性时，再调用 PSPilot。 |
+| 审查复杂或高风险操作 | 版本相关的语法用目标 PowerShell 解析器检查，修改前核实实际目标。可选的 Codex 插件还可在执行前提示已知问题。 |
+| 定位错误并决定是否重试 | 立即记录外部程序的 `$LASTEXITCODE` 或确切的 PowerShell 错误 ID。用对应参考定位原因，确认有无部分副作用后再决定是否重试。 |
+| 减少例行操作的额外步骤 | `git status` 这类简单命令直接交给当前 Agent 的终端工具。遇到具体的不确定性时，再使用相应指引。 |
 
-本机 Windows [基准测试](docs/evaluation.md)中，进程内静态校验中位数为 **8.33 ms**，MCP 复用分析进程后的中位数为 **50.28 ms**。首次命令执行成功率、重试次数、终端调用次数和 Token 消耗仍待真实 Codex A/B 测量。[A/B 复现脚本](benchmarks/compare.py)
+可选校验器的组件测量见评估文档。要判断独立 Skill 是否带来收益，可以有无指引各跑一轮相同任务，独立检查输出字节和进程状态。[评估方法与限制](docs/evaluation.md)
+
+首轮三题对照中，两组均通过全部任务。有指引组调用终端 5 次，无指引组 6 次。样本太小，暂时无法估计一般任务能节省多少开销。[结果与复现方式](docs/evaluation.md#initial-paired-run)
 
 ## 选择安装方式
 
@@ -58,7 +60,7 @@ pwsh -NoProfile -Command '$PSVersionTable.PSVersion'
 
 ### 1. 安装发布 ZIP
 
-1. 从 GitHub Release 的 **Assets** 下载 `PSPilot-2.0.0.zip`，使用同名 `.sha256` 文件校验后，将其解压到带版本号的目录，然后在解压出的 `PSPilot` 目录打开 PowerShell。登记期间请保留解压目录。这个发布附件已包含打包好的 MCP Server。GitHub 自动生成的源码压缩包适用于源码构建路线。
+1. 如果 GitHub Release 已提供 `PSPilot-2.1.0.zip`，从 **Assets** 下载并使用同名 `.sha256` 校验，再解压到带版本号的目录。打开解压后的 `PSPilot` 目录并保留它供 marketplace 使用。发布附件已包含 MCP Server。如果当前只有 GitHub 自动生成的源码压缩包，请走源码构建路线。
 2. 先预览安装，再应用并确认显示的变更。
 
    ```powershell
@@ -129,7 +131,32 @@ args = ["C:/Tools/PSPilot/plugins/pspilot/mcp-server/server.bundle.mjs"]
 
 ### 5. 仅使用 Skill
 
-从源码、`PSPilot-Skill-2.0.0.zip` 或完整发布包复制 [powershell-expert Skill 目录](plugins/pspilot/skills/powershell-expert)到目标仓库的 `.agents/skills/powershell-expert/`。保留与 `SKILL.md` 同级的 `references/` 和 `scripts/`。在该仓库新开 Codex 会话，从技能选择器选择 `$powershell-expert`。[官方 Skill 加载说明](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)
+从源码或独立的 `PSPilot-Skill-<版本>.zip` 复制完整的 `powershell-expert/` 目录。保留与 `SKILL.md` 同级的 `references/` 和 `scripts/`。如果已发布的 ZIP 早于跨宿主版本，使用源码目录。[源码目录](plugins/pspilot/skills/powershell-expert)
+
+| 宿主 | 将 `powershell-expert/` 放在项目的此目录下 | 查找或调用 |
+| --- | --- | --- |
+| Claude Code | `.claude/skills/` | `/powershell-expert`。[接入说明](plugins/pspilot/skills/powershell-expert/references/hosts/claude-code.md) |
+| DeepSeek Harness | `.agents/skills/` 或 `.dsh/skills/` | 在 Skill 列表中查找 `powershell-expert`。[接入说明](plugins/pspilot/skills/powershell-expert/references/hosts/dsh.md) |
+| Codex | `.agents/skills/` | 选择 `$powershell-expert`。[接入说明](plugins/pspilot/skills/powershell-expert/references/hosts/codex.md) |
+| GitHub Copilot | `.github/skills/` | 在 VS Code 的 Agent Customizations 中查找。[接入说明](plugins/pspilot/skills/powershell-expert/references/hosts/copilot.md) |
+| Antigravity | `.agents/skills/` | 在 IDE 的 Customizations 中查找，或在交互式 CLI 中使用 `/powershell-expert`。[接入说明](plugins/pspilot/skills/powershell-expert/references/hosts/antigravity.md) |
+
+项目中只需在 `.agents/skills/` 放一份，即可供 DeepSeek Harness、Codex 和 Antigravity 共用。其他宿主的安装和手动加载方式见[接入说明索引](plugins/pspilot/skills/powershell-expert/references/hosts/index.md)。
+
+#### 上下文开销估算
+
+以下用 `o200k_base` 对源文本计数，未计入宿主附加的元数据。实际开销取决于模型和宿主。描述用于技能发现，选中技能后加载正文，参考页按需读取。
+
+| 内容 | Token 数 |
+| --- | ---: |
+| 技能目录中的描述 | 32 |
+| `SKILL.md` 正文 | 396 |
+| 命令 / 进程 / 编码 | 500 / 802 / 888 |
+| 故障恢复 / 启动器 | 297 / 682 |
+| 宿主索引 / Claude Code / DeepSeek Harness | 149 / 158 / 297 |
+| Codex / GitHub Copilot / Antigravity | 378 / 191 / 191 |
+
+可观测指标见[评测说明](docs/evaluation.md)。
 
 ### 6. 直接使用 PowerShell 模块
 

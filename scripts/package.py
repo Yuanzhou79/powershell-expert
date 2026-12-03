@@ -1,4 +1,4 @@
-"""Build versioned Codex marketplace and standalone Skill ZIPs with SHA-256 sidecars."""
+"""Build versioned Codex marketplace and portable Agent Skill ZIPs with SHA-256 sidecars."""
 import argparse
 from hashlib import sha256
 from pathlib import Path
@@ -14,6 +14,10 @@ SKILL_FILES = (
     "SKILL.md",
     "references/commands.md", "references/encoding.md",
     "references/processes.md", "references/recovery.md",
+    "references/launcher.md",
+    "references/hosts/index.md", "references/hosts/antigravity.md",
+    "references/hosts/claude-code.md", "references/hosts/codex.md", "references/hosts/copilot.md",
+    "references/hosts/dsh.md",
     "scripts/probe-bash.sh", "scripts/probe-cmd.cmd",
 )
 PLUGIN_FILES = (
@@ -26,7 +30,8 @@ PLUGIN_FILES = (
 REPOSITORY_FILES = (
     ".agents/plugins/marketplace.json", ".gitignore", "LICENSE", "CHANGELOG.md",
     "README.md", "README.zh-CN.md", "CONTRIBUTING.md", "SECURITY.md",
-    "scripts/install.ps1", "scripts/uninstall.ps1", "benchmarks/compare.py", "benchmarks/tasks.json",
+    "scripts/install.ps1", "scripts/uninstall.ps1",
+    "benchmarks/compare.py", "benchmarks/skill_eval.py", "benchmarks/tasks.json",
     "docs/architecture.md", "docs/evaluation.md", "docs/releasing.md", "docs/roadmap.md",
 )
 

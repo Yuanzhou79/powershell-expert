@@ -37,7 +37,7 @@ PSPilot 是面向 AI 编程助手的开源 PowerShell Skill，也提供 Codex �
 
 可选校验器的组件测量见评估文档。要判断独立 Skill 是否带来收益，可以有无指引各跑一轮相同任务，独立检查输出字节和进程状态。[评估方法与限制](docs/evaluation.md)
 
-首轮三题对照中，两组均通过全部任务。有指引组调用终端 5 次，无指引组 6 次。样本太小，暂时无法估计一般任务能节省多少开销。[结果与复现方式](docs/evaluation.md#initial-paired-run)
+第一版评测用例的首轮三题对照中，两组均通过全部任务。有指引组调用终端 5 次，无指引组 6 次。样本太小，暂时无法估计一般任务能节省多少开销。[结果与复现方式](docs/evaluation.md#initial-paired-run)
 
 ## 选择安装方式
 
@@ -150,8 +150,8 @@ args = ["C:/Tools/PSPilot/plugins/pspilot/mcp-server/server.bundle.mjs"]
 | 内容 | Token 数 |
 | --- | ---: |
 | 技能目录中的描述 | 32 |
-| `SKILL.md` 正文 | 396 |
-| 命令 / 进程 / 编码 | 500 / 802 / 888 |
+| `SKILL.md` 正文 | 412 |
+| 命令 / 进程 / 编码 | 500 / 1048 / 888 |
 | 故障恢复 / 启动器 | 297 / 682 |
 | 宿主索引 / Claude Code / DeepSeek Harness | 149 / 158 / 297 |
 | Codex / GitHub Copilot / Antigravity | 378 / 191 / 191 |

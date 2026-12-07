@@ -5,7 +5,7 @@ description: Write and debug PowerShell commands when quoting, exit status, enco
 
 # PowerShell Expert
 
-Use the user's chosen shell. Use the declared version of the executing process, or probe there once if the result can change the command. Check whether the runner starts a fresh process, reuses a session, or launches a script. Only a reused session can retain shell state across calls.
+Use the user's chosen shell. When the task specifies a PowerShell version and the runner has no confirmed match, invoke `powershell.exe` for Windows PowerShell 5.1 or `pwsh` for PowerShell 7. Check `$PSVersionTable` in the process that performs the version-sensitive work. Only a reused session retains shell state across calls.
 
 Run routine, self-contained commands directly. Skip probes, validation, and reference reads when they cannot change the outcome.
 

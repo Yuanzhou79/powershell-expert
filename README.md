@@ -37,7 +37,7 @@ Start with failures that can look like success. A Python process can return `0` 
 
 The optional validator's component measurements are recorded in the evaluation guide. To measure the standalone Skill, run identical tasks with and without its instructions and grade the bytes and process status independently. [Evaluation and limitations](docs/evaluation.md)
 
-In an initial paired run, both arms passed all three cases. The guided arm made five terminal calls and the baseline made six. This sample is too small to estimate savings. [Results and reproduction](docs/evaluation.md#initial-paired-run)
+In the initial paired run with version 1 fixtures, both arms passed all three cases. The guided arm made five terminal calls and the baseline made six. This sample is too small to estimate savings. [Results and reproduction](docs/evaluation.md#initial-paired-run)
 
 ## Choose an installation path
 
@@ -150,8 +150,8 @@ Counts use `o200k_base` on the source text, excluding host-added metadata. Actua
 | Content | Tokens |
 | --- | ---: |
 | Catalog description | 32 |
-| `SKILL.md` body | 396 |
-| Commands / Processes / Encoding | 500 / 802 / 888 |
+| `SKILL.md` body | 412 |
+| Commands / Processes / Encoding | 500 / 1048 / 888 |
 | Recovery / Launcher | 297 / 682 |
 | Host index / Claude Code / DeepSeek Harness | 149 / 158 / 297 |
 | Codex / GitHub Copilot / Antigravity | 378 / 191 / 191 |

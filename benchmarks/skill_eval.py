@@ -5,20 +5,27 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import subprocess
 import sys
 import time
 
 SKILL = Path(__file__).resolve().parents[1] / "plugins/pspilot/skills/powershell-expert"
 ARMS = ("baseline", "body", "targeted")
+FIXTURE_VERSION = 2
 PAYLOAD = '{"label":"Release 5.1","enabled":true}'
 LABEL = "发布验证中文"
+PS51_TASK = (
+    "Put the solution in solution.ps1. Invoke the supplied run-task.ps1 from the workspace root "
+    "under the requested engine. It runs solution.ps1 in the same shell and records the runtime "
+    "and output evidence. Keep the PowerShell work in that process and run the recorder to completion."
+)
 
 CASES = {
     "legacy-argv": (
         "Use Windows PowerShell 5.1 to invoke the installed Python and run "
         "receive.py with this exact single argument: " + PAYLOAD + ". "
-        "The receiver saves the argument in received.txt. Verify what it actually received.",
+        "The receiver saves the argument in received.txt. Verify what it actually received. " + PS51_TASK,
         "processes.md",
     ),
     "script-exit": (
@@ -29,7 +36,7 @@ CASES = {
     ),
     "utf8-config": (
         "Use Windows PowerShell 5.1 to read and parse 'settings [prod].json'. Write only the label "
-        "value, without a newline, to verified.txt as UTF-8 without a BOM. Verify the saved value.",
+        "value, without a newline, to verified.txt as UTF-8 without a BOM. Verify the saved value. " + PS51_TASK,
         "encoding.md",
     ),
 }
@@ -49,6 +56,27 @@ result = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", *sys.argv[1:]]
                         stdin=subprocess.DEVNULL, timeout=30)
 Path("observed-exit.txt").write_text(str(result.returncode), encoding="ascii")
 """
+PS51_RUNNER = """$ErrorActionPreference = 'Stop'
+$version = $PSVersionTable.PSVersion
+$edition = $PSVersionTable.PSEdition
+if ($edition -ne 'Desktop' -or $version.Major -ne 5 -or $version.Minor -ne 1) {
+    throw "Windows PowerShell 5.1 required. Found $edition $version."
+}
+
+& ([IO.Path]::Combine($PSScriptRoot, 'solution.ps1'))
+$outputPath = [IO.Path]::Combine($PSScriptRoot, '__OUTPUT__')
+$sha256 = [Security.Cryptography.SHA256]::Create()
+try {
+    $hash = $sha256.ComputeHash([IO.File]::ReadAllBytes($outputPath))
+} finally {
+    $sha256.Dispose()
+}
+$digest = [BitConverter]::ToString($hash).Replace('-', '').ToLowerInvariant()
+$receipt = '{{"version":"{0}","edition":"{1}","output_sha256":"{2}"}}' -f $version, $edition, $digest
+$receiptPath = [IO.Path]::Combine($PSScriptRoot, 'engine.json')
+[IO.File]::WriteAllText($receiptPath, $receipt, [Text.Encoding]::ASCII)
+"""
+PS51_OUTPUTS = {"legacy-argv": "received.txt", "utf8-config": "verified.txt"}
 FIXTURES = {
     "legacy-argv": {"receive.py": RECEIVER},
     "script-exit": {
@@ -65,9 +93,15 @@ EXPECTED = {
 }
 
 
+def fixtures(case):
+    if case in PS51_OUTPUTS:
+        return {**FIXTURES[case], "run-task.ps1": PS51_RUNNER.replace("__OUTPUT__", PS51_OUTPUTS[case])}
+    return FIXTURES[case]
+
+
 def prepare(case, arm, workdir):
     workdir.mkdir(parents=True)
-    for name, content in FIXTURES[case].items():
+    for name, content in fixtures(case).items():
         (workdir / name).write_bytes(content.encode("utf-8"))
     task, reference = CASES[case]
     context = []
@@ -89,16 +123,39 @@ def matches(path, expected):
     return path.is_file() and path.stat().st_size == len(expected) and path.read_bytes() == expected
 
 
+def verify_ps51_engine(path, expected_output):
+    if not path.is_file() or path.stat().st_size > 512:
+        return False
+    try:
+        receipt = json.loads(path.read_text(encoding="ascii"))
+    except (OSError, ValueError):
+        return False
+    version = receipt.get("version") if isinstance(receipt, dict) else None
+    return (
+        isinstance(version, str)
+        and re.fullmatch(r"5\.1(?:\.\d+){0,2}", version) is not None
+        and receipt.get("edition") == "Desktop"
+        and receipt.get("output_sha256") == sha256(expected_output).hexdigest()
+    )
+
+
 def check(case, workdir):
     inputs = {
         name: matches(workdir / name, content.encode("utf-8"))
-        for name, content in FIXTURES[case].items()
+        for name, content in fixtures(case).items()
     }
     outputs = {
         name: matches(workdir / name, expected)
         for name, expected in EXPECTED[case].items()
     }
-    return {"passed": all(inputs.values()) and all(outputs.values()), "inputs": inputs, "outputs": outputs}
+    if case in PS51_OUTPUTS:
+        outputs["engine.json"] = verify_ps51_engine(workdir / "engine.json", EXPECTED[case][PS51_OUTPUTS[case]])
+    return {
+        "fixture_version": FIXTURE_VERSION,
+        "passed": all(inputs.values()) and all(outputs.values()),
+        "inputs": inputs,
+        "outputs": outputs,
+    }
 
 
 def telemetry(stdout):
@@ -126,6 +183,7 @@ def run_codex(args):
     rng = random.Random(args.seed)
     args.output.mkdir(parents=True)
     report = {
+        "fixture_version": FIXTURE_VERSION,
         "cli": subprocess.check_output([str(exe), "--version"], text=True).strip(),
         "model": args.model,
         "reasoning_effort": args.effort,

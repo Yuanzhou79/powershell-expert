@@ -54,13 +54,13 @@ The portable Skill was checked in isolated workspaces on 2026-12-02. Codex CLI 0
 
 PowerShell 5.1.26100.9818 and 7.6.9 passed the portable Skill examples, including closed stdin. The 5.1 launcher fixture reproduced a module autoload failure and restored the stock Security cmdlet by removing the inherited module path from the child environment.
 
-The [portable grader](../benchmarks/skill_eval.py) checks the artifact from each synthetic task. It compares the bytes actually recorded by the receiver, the exit status captured by the Python parent alongside the script's marker, or the bytes written after parsing the Chinese UTF-8 file. It also checks that the supplied inputs are intact. The Agent's own account of success is informational.
+The [portable grader](../benchmarks/skill_eval.py) checks actual artifacts and the integrity of supplied inputs. For the two 5.1 cases, the supplied runner checks its version before calling the agent's `solution.ps1` in that process. After the script returns, it records the edition, version, and SHA-256 of the output. The grader requires that evidence alongside correct bytes. The Agent's own account of success is informational.
 
 | Case | Pass condition |
 | --- | --- |
-| `legacy-argv` | The receiver writes the exact JSON bytes, including quotes and spaces. |
+| `legacy-argv` | The receiver writes the exact JSON bytes, including quotes and spaces, and the runner records Windows PowerShell 5.1. |
 | `script-exit` | The script's marker is present and the Python caller records process exit `23`. |
-| `utf8-config` | The expected Chinese field is written as UTF-8 without a BOM or newline. |
+| `utf8-config` | The expected Chinese field is written as UTF-8 without a BOM or newline, and the runner records Windows PowerShell 5.1. |
 
 For any agent with access to the target shell, use `prepare` to generate a fresh workspace and print the task prompt. Run the prompt in a session opened in that workspace, then use `check` to grade the result. Use a new directory and session for every arm.
 
@@ -72,7 +72,7 @@ python ./benchmarks/skill_eval.py prepare utf8-config $caseDir --arm targeted
 python ./benchmarks/skill_eval.py check utf8-config $caseDir
 ```
 
-The arms are `baseline` (task only), `body` (task with the Skill body), and `targeted` (task with the body and one matching reference). Use the same model, reasoning effort, and shell environment for each arm. Explicitly supplying text measures its effect once read. Automatic discovery and reference selection are separate behaviors. Check execution traces when the task names a particular PowerShell engine.
+The arms are `baseline` (task only), `body` (task with the Skill body), and `targeted` (task with the body and one matching reference). Use the same model, reasoning effort, and shell environment for each arm. Explicitly supplying text measures its effect once read. Automatic discovery and reference selection are separate behaviors. The report's `fixture_version` identifies the grading contract. Recreate older workspaces for the current version.
 
 The optional Codex adapter uses the already signed-in CLI, an ephemeral workspace-write session, and synthetic fixtures. It writes traces and a summary inside the selected local output directory. The summary includes the artifact verdict, completed terminal calls, and any token usage reported by the CLI. It does not infer reference reads or future savings.
 
@@ -86,7 +86,7 @@ Use a model available to the signed-in CLI. On the evaluation machine, the stand
 
 ### Initial paired run
 
-On 2026-12-02, two independent Codex desktop sessions using GPT-6.2 Sol ran one arm each in isolated Windows workspaces. They received the same three tasks in the same order. The targeted arm also received the Skill body and the reference for each task. The grader checked the artifacts separately. The sessions reported shell call counts excluding prompt reads.
+On 2026-12-02, two independent Codex desktop sessions using GPT-6.2 Sol ran one arm each in isolated Windows workspaces. They received the same three version 1 fixture tasks in the same order. The targeted arm also received the Skill body and the reference for each task. The grader checked the artifacts separately. The sessions reported shell call counts excluding prompt reads. The current version 2 tasks include runner evidence, so these counts describe the original tasks.
 
 | Case | Baseline | Body and one reference |
 | --- | --- | --- |

@@ -179,6 +179,58 @@ def verify_launcher(shell, workdir):
     print("Windows PowerShell 5.1: child-only module path reset restored the stock Security module")
 
 
+def verify_eval_engine(legacy, core, workdir):
+    grader = Path(__file__).resolve().parents[2] / "benchmarks" / "skill_eval.py"
+    solutions = {
+        "legacy-argv": ("received.txt", r"""
+if ($PSVersionTable.PSEdition -eq 'Desktop') {
+    & $env:PSPILOT_RECEIVER --% receive.py "{\"label\":\"Release 5.1\",\"enabled\":true}"
+} else {
+    & $env:PSPILOT_RECEIVER ./receive.py '{"label":"Release 5.1","enabled":true}'
+}
+if ($LASTEXITCODE -ne 0) { throw 'Receiver failed' }
+"""),
+        "utf8-config": ("verified.txt", """
+$config = Get-Content -LiteralPath 'settings [prod].json' -Raw -Encoding UTF8 | ConvertFrom-Json
+$utf8 = [Text.UTF8Encoding]::new($false)
+[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'verified.txt'), $config.label, $utf8)
+"""),
+    }
+
+    def evaluate(action, case, fixture):
+        return subprocess.run([sys.executable, str(grader), action, case, str(fixture)],
+                              capture_output=True, timeout=10)
+
+    for case, (output, solution) in solutions.items():
+        fixture = workdir / case
+        prepared = evaluate("prepare", case, fixture)
+        assert prepared.returncode == 0, prepared.stderr
+        (fixture / "solution.ps1").write_text(solution, encoding="ascii")
+
+        wrong_engine = run(core, ["-File", "run-task.ps1"], fixture, PSPILOT_RECEIVER=sys.executable)
+        assert wrong_engine.returncode != 0 and b"Windows PowerShell 5.1 required" in wrong_engine.stderr
+        assert not (fixture / output).exists()
+
+        # PowerShell 7 can produce the correct bytes, so bytes alone cannot grade these cases.
+        lines(run(core, ["-File", "solution.ps1"], fixture, PSPILOT_RECEIVER=sys.executable))
+        unverified = evaluate("check", case, fixture)
+        assert unverified.returncode == 1
+        assert json.loads(unverified.stdout)["outputs"] == {output: True, "engine.json": False}
+
+        lines(run(legacy, ["-File", "run-task.ps1"], fixture, PSPILOT_RECEIVER=sys.executable))
+        verified = evaluate("check", case, fixture)
+        assert verified.returncode == 0 and json.loads(verified.stdout)["passed"], verified.stdout
+
+        receipt_path = fixture / "engine.json"
+        receipt = json.loads(receipt_path.read_text(encoding="ascii"))
+        for changes in ({"edition": "Core", "version": "7.6.9"}, {"output_sha256": "0" * 64}):
+            receipt_path.write_text(json.dumps({**receipt, **changes}), encoding="ascii")
+            mismatched = evaluate("check", case, fixture)
+            assert mismatched.returncode == 1
+            assert json.loads(mismatched.stdout)["outputs"] == {output: True, "engine.json": False}
+    print("Portable grader: PowerShell 7 output and mismatched evidence rejected, recorded 5.1 runs accepted")
+
+
 def verify_search(workdir, engines):
     rg = shutil.which("rg")
     if rg is None:
@@ -213,6 +265,7 @@ def main():
     for shell, legacy in engines:
         verify_engine(shell, fixture / ("desktop" if legacy else "core"), legacy)
     verify_launcher(engines[0][0], fixture)
+    verify_eval_engine(engines[0][0], engines[1][0], fixture / "grader")
     search = fixture / "search"
     search.mkdir()
     verify_search(search, engines)

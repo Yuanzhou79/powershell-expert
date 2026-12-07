@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Name the requested PowerShell executable explicitly for version-sensitive work and verify the engine in that same process.
+- Require output-bound evidence from Windows PowerShell 5.1 for the two portable compatibility tasks.
+
 ## 2.1.0
 
 - Make the standalone Skill portable across Agent Skills hosts. Keep installation and host-specific tool names in optional guides, with manual file-based loading for other agents.
